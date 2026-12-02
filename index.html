@@ -14,7 +14,6 @@
       --accent: #38bdf8;
       --accent-hover: #0284c7;
       --success: #22c55e;
-      --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
     body {
@@ -36,7 +35,7 @@
     }
     .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.5px; }
     .brand span { color: var(--accent); }
-    .meta { font-size: 0.9rem; color: var(--muted); display: flex; gap: 16px; }
+    .meta { font-size: 0.9rem; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
     .meta strong { color: var(--text); }
 
     main {
@@ -86,7 +85,7 @@
     .photo-hint {
       font-size: 0.9rem;
       color: var(--muted);
-      background: rgba(15, 23, 42, 0.7);
+      background: rgba(15, 23, 42, 0.75);
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -107,6 +106,7 @@
       width: 100%;
       height: 100%;
       display: block;
+      pointer-events: none;
     }
     .pin {
       position: absolute;
@@ -116,7 +116,7 @@
       transform: translate(-50%, -50%);
       pointer-events: none;
       border: 2px solid #fff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
     }
     .pin-guess { background: var(--accent); }
     .pin-actual { background: var(--success); }
@@ -149,7 +149,7 @@
       color: var(--text);
       border: none;
       border-radius: 6px;
-      padding: 6px 10px;
+      padding: 6px 12px;
       cursor: pointer;
       font-weight: 700;
     }
@@ -202,7 +202,6 @@
 </header>
 
 <main id="game-board">
-  <!-- Lewa kolumna: Zdjęcie historyczne -->
   <section class="card">
     <h2>1. Zbadaj zdjęcie</h2>
     <div class="photo-box">
@@ -211,14 +210,11 @@
     <div class="photo-hint" id="photo-hint">Ładowanie wskazówki...</div>
   </section>
 
-  <!-- Prawa kolumna: Mapa i rok -->
   <section class="card">
     <h2>2. Wskaż miejsce na mapie i rok</h2>
     <div class="map-wrapper" id="map-box" title="Kliknij na mapie, aby postawić pinezkę">
-      <!-- Prosta siatka współrzędnych (Equirectangular projection: lat [-90,90], lng [-180,180]) -->
       <svg viewBox="0 0 360 180" preserveAspectRatio="none">
         <rect width="360" height="180" fill="#0b192c" />
-        <!-- Siatka równoleżników i południków -->
         <g stroke="#1e293b" stroke-width="0.6">
           <line x1="0" y1="45" x2="360" y2="45" />
           <line x1="0" y1="90" x2="360" y2="90" stroke="#334155" />
@@ -227,19 +223,12 @@
           <line x1="180" y1="0" x2="180" y2="180" stroke="#334155" />
           <line x1="270" y1="0" x2="270" y2="180" />
         </g>
-        <!-- Uproszczone kontury kontynentów -->
         <g fill="#1e3a5f" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="0.5">
-          <!-- Ameryka Płn. -->
           <polygon points="35,20 115,20 125,55 95,80 75,78 55,50" />
-          <!-- Ameryka Płd. -->
           <polygon points="100,92 132,102 125,152 108,162 98,125" />
-          <!-- Europa -->
           <polygon points="168,24 218,22 222,52 172,54" />
-          <!-- Afryka -->
           <polygon points="168,62 215,62 225,112 200,142 182,115 165,85" />
-          <!-- Azja -->
           <polygon points="222,22 315,25 325,75 275,92 232,75" />
-          <!-- Australia -->
           <polygon points="282,115 322,115 325,145 285,145" />
         </g>
       </svg>
@@ -253,14 +242,14 @@
 
     <div class="controls">
       <div class="year-row">
-        <button class="btn-small" id="year-minus">-1</button>
+        <button type="button" class="btn-small" id="year-minus">-1</button>
         <input type="range" id="year-slider" min="1900" max="2025" value="1965" />
-        <button class="btn-small" id="year-plus">+1</button>
+        <button type="button" class="btn-small" id="year-plus">+1</button>
         <div class="year-badge" id="year-value">1965</div>
       </div>
 
-      <button class="btn-primary" id="submit-btn" disabled>Zatwierdź strzał</button>
-      <button class="btn-primary hidden" id="next-btn">Następna runda →</button>
+      <button type="button" class="btn-primary" id="submit-btn" disabled>Zatwierdź strzał</button>
+      <button type="button" class="btn-primary hidden" id="next-btn">Następna runda →</button>
     </div>
 
     <div class="result-box hidden" id="result-box"></div>
@@ -275,21 +264,38 @@
     Jutro o 00:00 UTC pula 5 zdjęć zmieni się automatycznie na nową datę.
   </p>
   <div style="margin-top:16px;">
-    <button class="btn-primary" id="reset-btn">Zagraj ponownie (reset lokalny)</button>
+    <button type="button" class="btn-primary" id="reset-btn">Zagraj ponownie (reset lokalny)</button>
   </div>
 </section>
 
 <script>
-  // 1. Baza przykładowych zdjęć (w pełnej wersji te dane siedzą w tabeli SQL + CDN)
+  function makeFallbackSvg(label, bg1, bg2) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bg1}"/>
+          <stop offset="100%" stop-color="${bg2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="500" fill="url(#g)"/>
+      <circle cx="640" cy="120" r="70" fill="#ffffff" fill-opacity="0.08"/>
+      <rect x="60" y="340" width="680" height="100" rx="12" fill="#020617" fill-opacity="0.55"/>
+      <text x="90" y="385" fill="#f8fafc" font-family="sans-serif" font-size="26" font-weight="bold">ARCHIWUM: ${label}</text>
+      <text x="90" y="418" fill="#94a3b8" font-family="sans-serif" font-size="18">Obraz awaryjny (gdy zewnętrzny CDN nie odpowie)</text>
+    </svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
   const PHOTO_POOL = [
     {
-      id: "eiffel-1889",
-      title: "Budowa Wieży Eiffla, Paryż",
+      id: "paris-expo",
+      title: "Wystawa Światowa, Paryż",
       year: 1900,
       lat: 48.8584,
       lng: 2.2945,
       hint: "Wystawa Światowa w stolicy Francji na przełomie wieków.",
-      imageUrl: "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("PARYŻ — WIEŻA I BULWARY", "#1e3a8a", "#0f172a")
     },
     {
       id: "nyc-skyline",
@@ -298,7 +304,8 @@
       lat: 40.7484,
       lng: -73.9857,
       hint: "Era budowy najsłynniejszych drapaczy chmur w stylu Art Deco.",
-      imageUrl: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("NOWY JORK — MANHATTAN", "#312e81", "#0f172a")
     },
     {
       id: "berlin-gate",
@@ -307,7 +314,8 @@
       lat: 52.5163,
       lng: 13.3777,
       hint: "Symboliczny punkt podziału Europy w czasie zimnej wojny.",
-      imageUrl: "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("BERLIN — CENTRUM EUROPY", "#7c2d12", "#0f172a")
     },
     {
       id: "tokyo-tower",
@@ -316,7 +324,8 @@
       lat: 35.6586,
       lng: 139.7454,
       hint: "Okres powojennego cudu gospodarczego i pierwszych igrzysk olimpijskich w Azji.",
-      imageUrl: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("TOKIO — METROPOLIA", "#831843", "#0f172a")
     },
     {
       id: "london-bridge",
@@ -325,7 +334,8 @@
       lat: 51.5055,
       lng: -0.0754,
       hint: "Przeprawa nad Tamizą w roku koronacji królowej Elżbiety II.",
-      imageUrl: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("LONDYN — NAD TAMIZĄ", "#065f46", "#0f172a")
     },
     {
       id: "rome-colosseum",
@@ -334,7 +344,8 @@
       lat: 41.8902,
       lng: 12.4922,
       hint: "Włoskie kino epoki La Dolce Vita i letnie igrzyska w Wiecznym Mieście.",
-      imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("RZYM — ZABYTKOWA ARENA", "#78350f", "#0f172a")
     },
     {
       id: "sydney-opera",
@@ -343,13 +354,13 @@
       lat: -33.8568,
       lng: 151.2153,
       hint: "Uroczyste otwarcie charakterystycznych żagli nad zatoką Port Jackson.",
-      imageUrl: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1000&q=80"
+      imageUrl: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1000&q=80",
+      fallback: makeFallbackSvg("SYDNEY — ZATOKA PORT JACKSON", "#164e63", "#0f172a")
     }
   ];
 
-  // 2. Deterministyczny wybór 5 zdjęć na dany dzień UTC (symulacja /api/daily)
   function getTodayUtcKey() {
-    return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    return new Date().toISOString().slice(0, 10);
   }
 
   function getDailyPhotos(dateKey) {
@@ -357,46 +368,62 @@
     for (let i = 0; i < dateKey.length; i++) {
       seed = (seed * 31 + dateKey.charCodeAt(i)) >>> 0;
     }
-    const copy = [...PHOTO_POOL];
+    const copy = PHOTO_POOL.slice();
     for (let i = copy.length - 1; i > 0; i--) {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       const j = seed % (i + 1);
-      [copy[i], copy[j]] = [copy[j], copy[i]];
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
     }
     return copy.slice(0, 5);
   }
 
-  // 3. Wzór Haversine (odległość w km między dwoma punktami na Ziemi)
   function haversineKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const toRad = (deg) => (deg * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
     const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      Math.pow(Math.sin(dLat / 2), 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.pow(Math.sin(dLon / 2), 2);
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
   function calculateScore(distanceKm, yearDiff) {
     const geoScore = Math.round(5000 * Math.exp(-distanceKm / 2000));
     const timeScore = Math.max(0, Math.round(5000 * Math.exp(-yearDiff / 12)));
-    return { geoScore, timeScore, total: geoScore + timeScore };
+    return { geoScore: geoScore, timeScore: timeScore, total: geoScore + timeScore };
   }
 
-  // 4. Stan gry i zapis w localStorage
+  function loadSavedState(key) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function persistState(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      // Ignoruj brak dostępu do localStorage w trybie restrykcyjnym
+    }
+  }
+
   const todayKey = getTodayUtcKey();
   const dailyPhotos = getDailyPhotos(todayKey);
-  const STORAGE_KEY = `timeguessr_state_${todayKey}`;
+  const STORAGE_KEY = "timeguessr_state_" + todayKey;
 
-  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+  let state = loadSavedState(STORAGE_KEY) || {
     roundIndex: 0,
     totalScore: 0,
     completed: false
   };
   let currentGuess = null;
 
-  // Elementy DOM
   const elDailyDate = document.getElementById("daily-date");
   const elRoundCounter = document.getElementById("round-counter");
   const elTotalScore = document.getElementById("total-score");
@@ -414,20 +441,23 @@
   const elGameBoard = document.getElementById("game-board");
   const elSummaryBox = document.getElementById("summary-box");
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
+  elPhotoImg.addEventListener("error", function () {
+    const photo = dailyPhotos[state.roundIndex];
+    if (photo && photo.fallback && elPhotoImg.src !== photo.fallback) {
+      elPhotoImg.src = photo.fallback;
+    }
+  });
 
   function renderRound() {
     elDailyDate.textContent = todayKey;
-    elTotalScore.textContent = `${state.totalScore.toLocaleString("pl-PL")} pkt`;
+    elTotalScore.textContent = state.totalScore.toLocaleString("pl-PL") + " pkt";
 
     if (state.completed) {
       elGameBoard.classList.add("hidden");
       elSummaryBox.classList.remove("hidden");
       document.getElementById("summary-date").textContent = todayKey;
       document.getElementById("final-score").textContent =
-        `${state.totalScore.toLocaleString("pl-PL")} / 50 000 pkt`;
+        state.totalScore.toLocaleString("pl-PL") + " / 50 000 pkt";
       return;
     }
 
@@ -435,9 +465,18 @@
     elSummaryBox.classList.add("hidden");
 
     const photo = dailyPhotos[state.roundIndex];
-    elRoundCounter.textContent = `${state.roundIndex + 1} / 5`;
-    elPhotoImg.src = photo.imageUrl;
-    elPhotoHint.textContent = `Wskazówka: ${photo.hint}`;
+    elRoundCounter.textContent = (state.roundIndex + 1) + " / 5";
+    elPhotoImg.src = photo.fallback || photo.imageUrl;
+    if (photo.imageUrl) {
+      const loader = new Image();
+      loader.onload = function () {
+        if (dailyPhotos[state.roundIndex] === photo) {
+          elPhotoImg.src = photo.imageUrl;
+        }
+      };
+      loader.src = photo.imageUrl;
+    }
+    elPhotoHint.textContent = "Wskazówka: " + photo.hint;
 
     currentGuess = null;
     elPinGuess.classList.add("hidden");
@@ -449,40 +488,94 @@
     elResultBox.classList.add("hidden");
   }
 
-  // Kliknięcie na mapę (przeliczenie X/Y na szerokość i długość geograficzną)
-  elMapBox.addEventListener("click", (e) => {
-    if (!elNextBtn.classList.contains("hidden")) return; // Runda już oceniona
+  elMapBox.addEventListener("click", function (e) {
+    if (!elNextBtn.classList.contains("hidden")) return;
     const rect = elMapBox.getBoundingClientRect();
-    const xRatio = (e.clientX - rect.left) / rect.width;
-    const yRatio = (e.clientY - rect.top) / rect.height;
+    const xRatio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const yRatio = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
 
     const lng = +(xRatio * 360 - 180).toFixed(2);
     const lat = +(90 - yRatio * 180).toFixed(2);
-    currentGuess = { lat, lng };
+    currentGuess = { lat: lat, lng: lng };
 
-    elPinGuess.style.left = `${xRatio * 100}%`;
-    elPinGuess.style.top = `${yRatio * 100}%`;
+    elPinGuess.style.left = (xRatio * 100) + "%";
+    elPinGuess.style.top = (yRatio * 100) + "%";
     elPinGuess.classList.remove("hidden");
 
-    elCoordsLabel.textContent = `Twój typ: ${lat}°, ${lng}°`;
+    elCoordsLabel.textContent = "Twój typ: " + lat + "°, " + lng + "°";
     elSubmitBtn.disabled = false;
   });
 
-  elYearSlider.addEventListener("input", () => {
-    elYearValue.textContent = elYearSlider.value;
+  function syncYearLabel() {
+    elYearValue.textContent = String(elYearSlider.value);
+  }
+
+  elYearSlider.addEventListener("input", syncYearLabel);
+  elYearSlider.addEventListener("change", syncYearLabel);
+
+  document.getElementById("year-minus").addEventListener("click", function () {
+    const nextVal = Math.max(Number(elYearSlider.min || 1900), Number(elYearSlider.value) - 1);
+    elYearSlider.value = String(nextVal);
+    syncYearLabel();
   });
 
-  document.getElementById("year-minus").addEventListener("click", () => {
-    elYearSlider.value = Math.max(1900, Number(elYearSlider.value) - 1);
-    elYearValue.textContent = elYearSlider.value;
+  document.getElementById("year-plus").addEventListener("click", function () {
+    const nextVal = Math.min(Number(elYearSlider.max || 2025), Number(elYearSlider.value) + 1);
+    elYearSlider.value = String(nextVal);
+    syncYearLabel();
   });
 
-  document.getElementById("year-plus").addEventListener("click", () => {
-    elYearSlider.value = Math.min(2025, Number(elYearSlider.value) + 1);
-    elYearValue.textContent = elYearSlider.value;
-  });
-
-  elSubmitBtn.addEventListener("click", () => {
+  elSubmitBtn.addEventListener("click", function () {
     if (!currentGuess) return;
     const photo = dailyPhotos[state.roundIndex];
-    const guessedYear = Number(elYearSlider
+    const guessedYear = Number(elYearSlider.value);
+
+    const distKm = Math.round(haversineKm(currentGuess.lat, currentGuess.lng, photo.lat, photo.lng));
+    const yearDiff = Math.abs(guessedYear - photo.year);
+    const points = calculateScore(distKm, yearDiff);
+
+    const actualX = ((photo.lng + 180) / 360) * 100;
+    const actualY = ((90 - photo.lat) / 180) * 100;
+    elPinActual.style.left = actualX + "%";
+    elPinActual.style.top = actualY + "%";
+    elPinActual.classList.remove("hidden");
+
+    state.totalScore += points.total;
+    elTotalScore.textContent = state.totalScore.toLocaleString("pl-PL") + " pkt";
+
+    elResultBox.innerHTML =
+      '<div class="result-score">+' + points.total.toLocaleString("pl-PL") + " pkt</div>" +
+      "<div><strong>" + photo.title + "</strong> (rok <strong>" + photo.year + "</strong>)</div>" +
+      '<div style="color:var(--muted);margin-top:4px;">' +
+      "Odległość: <strong>" + distKm.toLocaleString("pl-PL") + " km</strong> (" + points.geoScore + " pkt) · " +
+      "Różnica lat: <strong>" + yearDiff + "</strong> (" + points.timeScore + " pkt)" +
+      "</div>";
+
+    elResultBox.classList.remove("hidden");
+    elSubmitBtn.classList.add("hidden");
+    elNextBtn.classList.remove("hidden");
+    elNextBtn.textContent = state.roundIndex === 4 ? "Zobacz wynik końcowy" : "Następna runda →";
+  });
+
+  elNextBtn.addEventListener("click", function () {
+    if (state.roundIndex < 4) {
+      state.roundIndex += 1;
+    } else {
+      state.completed = true;
+    }
+    persistState(STORAGE_KEY, state);
+    renderRound();
+  });
+
+  document.getElementById("reset-btn").addEventListener("click", function () {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+    state = { roundIndex: 0, totalScore: 0, completed: false };
+    renderRound();
+  });
+
+  renderRound();
+</script>
+</body>
+</html>
