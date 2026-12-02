@@ -215,11 +215,14 @@
     <div class="map-wrapper" id="map-box" title="Kliknij na mapie, aby postawić pinezkę">
   <img
     id="map-img"
-    src="./world-map.png"
     alt="Mapa świata"
     draggable="false"
     style="width:100%;height:100%;object-fit:fill;display:block;pointer-events:none;"
+    src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 180'%3E%3Crect width='360' height='180' fill='%230b192c'/%3E%3Cg stroke='%231e293b' stroke-width='0.5'%3E%3Cline x1='0' y1='30' x2='360' y2='30'/%3E%3Cline x1='0' y1='60' x2='360' y2='60'/%3E%3Cline x1='0' y1='90' x2='360' y2='90' stroke='%23334155'/%3E%3Cline x1='0' y1='120' x2='360' y2='120'/%3E%3Cline x1='0' y1='150' x2='360' y2='150'/%3E%3Cline x1='60' y1='0' x2='60' y2='180'/%3E%3Cline x1='120' y1='0' x2='120' y2='180'/%3E%3Cline x1='180' y1='0' x2='180' y2='180' stroke='%23334155'/%3E%3Cline x1='240' y1='0' x2='240' y2='180'/%3E%3Cline x1='300' y1='0' x2='300' y2='180'/%3E%3C/g%3E%3Cg fill='%231e3a5f' stroke='%2338bdf8' stroke-opacity='0.45' stroke-width='0.6' stroke-linejoin='round'%3E%3C!-- Ameryka Północna + Grenlandia --%3E%3Cpolygon points='22,18 68,14 118,18 134,36 112,56 96,74 78,76 62,56 42,46'/%3E%3Cpolygon points='124,8 156,8 148,26 126,24'/%3E%3C!-- Ameryka Środkowa i Południowa --%3E%3Cpolygon points='78,76 92,78 102,92 88,94'/%3E%3Cpolygon points='98,92 126,96 142,112 132,142 112,164 102,154 96,120'/%3E%3C!-- Europa --%3E%3Cpolygon points='164,22 204,18 218,32 212,52 186,54 166,46'/%3E%3C!-- Afryka --%3E%3Cpolygon points='162,58 206,58 224,78 218,116 198,142 184,136 174,104 156,82'/%3E%3C!-- Azja --%3E%3Cpolygon points='214,20 278,16 334,26 338,56 312,78 286,94 256,86 224,68 214,44'/%3E%3C!-- Archipelagi / Japonia / Indonezja --%3E%3Cpolygon points='318,46 328,44 322,62 314,60'/%3E%3Cpolygon points='276,96 316,98 322,108 278,106'/%3E%3C!-- Australia --%3E%3Cpolygon points='282,114 324,114 330,136 308,146 282,138'/%3E%3C/g%3E%3Cg fill='%2394a3b8' font-family='system-ui,sans-serif' font-size='6.5' opacity='0.75' text-anchor='middle'%3E%3Ctext x='82' y='44'%3EAmeryka Płn.%3C/text%3E%3Ctext x='114' y='124'%3EAmeryka Płd.%3C/text%3E%3Ctext x='188' y='38'%3EEuropa%3C/text%3E%3Ctext x='190' y='92'%3EAfryka%3C/text%3E%3Ctext x='272' y='48'%3EAzja%3C/text%3E%3Ctext x='304' y='130'%3EAustralia%3C/text%3E%3C/g%3E%3C/svg%3E"
   />
+  <div id="pin-guess" class="pin pin-guess hidden"></div>
+  <div id="pin-actual" class="pin pin-actual hidden"></div>
+</div>
   <div id="pin-guess" class="pin pin-guess hidden"></div>
   <div id="pin-actual" class="pin pin-actual hidden"></div>
 </div>
