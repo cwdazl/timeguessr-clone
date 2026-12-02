@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimeGuessr – Prototyp Codziennego Wyzwania</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.5px; }
+    .brand span { color: var(--accent); }
+    .meta { font-size: 0.9rem; color: var(--muted); display: flex; gap: 16px; }
+    .meta strong { color: var(--text); }
+
+    main {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .photo-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #020617;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-hint {
+      font-size: 0.9rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.7);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      background: #0b192c;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      user-select: none;
+    }
+    .map-wrapper svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .pin {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    .pin-guess { background: var(--accent); }
+    .pin-actual { background: var(--success); }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .year-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .year-badge {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 64px;
+      text-align: center;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .btn-small {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .btn-small:hover { background: #475569; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .result-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+    .result-score {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--success);
+      margin-bottom: 4px;
+    }
+    .summary {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 28px 16px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">TIME<span>GUESSR</span> <small style="font-weight:400;color:#94a3b8;">(Prototyp)</small></div>
+  <div class="meta">
+    <div>Zestaw UTC: <strong id="daily-date">—</strong></div>
+    <div>Runda: <strong id="round-counter">1 / 5</strong></div>
+    <div>Wynik: <strong id="total-score">0 pkt</strong></div>
+  </div>
+</header>
+
+<main id="game-board">
+  <!-- Lewa kolumna: Zdjęcie historyczne -->
+  <section class="card">
+    <h2>1. Zbadaj zdjęcie</h2>
+    <div class="photo-box">
+      <img id="photo-img" src="" alt="Zdjęcie historyczne do odgadnięcia" />
+    </div>
+    <div class="photo-hint" id="photo-hint">Ładowanie wskazówki...</div>
+  </section>
+
+  <!-- Prawa kolumna: Mapa i rok -->
+  <section class="card">
+    <h2>2. Wskaż miejsce na mapie i rok</h2>
+    <div class="map-wrapper" id="map-box" title="Kliknij na mapie, aby postawić pinezkę">
+      <!-- Prosta siatka współrzędnych (Equirectangular projection: lat [-90,90], lng [-180,180]) -->
+      <svg viewBox="0 0 360 180" preserveAspectRatio="none">
+        <rect width="360" height="180" fill="#0b192c" />
+        <!-- Siatka równoleżników i południków -->
+        <g stroke="#1e293b" stroke-width="0.6">
+          <line x1="0" y1="45" x2="360" y2="45" />
+          <line x1="0" y1="90" x2="360" y2="90" stroke="#334155" />
+          <line x1="0" y1="135" x2="360" y2="135" />
+          <line x1="90" y1="0" x2="90" y2="180" />
+          <line x1="180" y1="0" x2="180" y2="180" stroke="#334155" />
+          <line x1="270" y1="0" x2="270" y2="180" />
+        </g>
+        <!-- Uproszczone kontury kontynentów -->
+        <g fill="#1e3a5f" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="0.5">
+          <!-- Ameryka Płn. -->
+          <polygon points="35,20 115,20 125,55 95,80 75,78 55,50" />
+          <!-- Ameryka Płd. -->
+          <polygon points="100,92 132,102 125,152 108,162 98,125" />
+          <!-- Europa -->
+          <polygon points="168,24 218,22 222,52 172,54" />
+          <!-- Afryka -->
+          <polygon points="168,62 215,62 225,112 200,142 182,115 165,85" />
+          <!-- Azja -->
+          <polygon points="222,22 315,25 325,75 275,92 232,75" />
+          <!-- Australia -->
+          <polygon points="282,115 322,115 325,145 285,145" />
+        </g>
+      </svg>
+      <div id="pin-guess" class="pin pin-guess hidden"></div>
+      <div id="pin-actual" class="pin pin-actual hidden"></div>
+    </div>
+
+    <div style="font-size:0.85rem;color:var(--muted);" id="coords-label">
+      Kliknij na mapie, aby wybrać lokalizację.
+    </div>
+
+    <div class="controls">
+      <div class="year-row">
+        <button class="btn-small" id="year-minus">-1</button>
+        <input type="range" id="year-slider" min="1900" max="2025" value="1965" />
+        <button class="btn-small" id="year-plus">+1</button>
+        <div class="year-badge" id="year-value">1965</div>
+      </div>
+
+      <button class="btn-primary" id="submit-btn" disabled>Zatwierdź strzał</button>
+      <button class="btn-primary hidden" id="next-btn">Następna runda →</button>
+    </div>
+
+    <div class="result-box hidden" id="result-box"></div>
+  </section>
+</main>
+
+<section class="card summary hidden" id="summary-box">
+  <h2>Podsumowanie dnia (<span id="summary-date"></span>)</h2>
+  <div class="result-score" style="font-size:2rem;" id="final-score">0 / 50 000 pkt</div>
+  <p style="color:var(--muted);max-width:520px;margin:0 auto;">
+    Twój wynik został zapisany lokalnie w przeglądarce (<code>localStorage</code>).
+    Jutro o 00:00 UTC pula 5 zdjęć zmieni się automatycznie na nową datę.
+  </p>
+  <div style="margin-top:16px;">
+    <button class="btn-primary" id="reset-btn">Zagraj ponownie (reset lokalny)</button>
+  </div>
+</section>
+
+<script>
+  // 1. Baza przykładowych zdjęć (w pełnej wersji te dane siedzą w tabeli SQL + CDN)
+  const PHOTO_POOL = [
+    {
+      id: "eiffel-1889",
+      title: "Budowa Wieży Eiffla, Paryż",
+      year: 1900,
+      lat: 48.8584,
+      lng: 2.2945,
+      hint: "Wystawa Światowa w stolicy Francji na przełomie wieków.",
+      imageUrl: "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?auto=format&fit=crop&w=1000&q=80"
+    },
+    {
+      id: "nyc-skyline",
+      title: "Manhattan, Nowy Jork",
+      year: 1932,
+      lat: 40.7484,
+      lng: -73.9857,
+      hint: "Era budowy najsłynniejszych drapaczy chmur w stylu Art Deco.",
+      imageUrl: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1000&q=80"
+    },
+    {
+      id: "berlin-gate",
+      title: "Brama Brandenburska, Berlin",
+      year: 1989,
+      lat: 52.5163,
+      lng: 13.3777,
+      hint: "Symboliczny punkt podziału Europy w czasie zimnej wojny.",
+      imageUrl: "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=1000&q=80"
+    },
+    {
+      id: "tokyo-tower",
+      title: "Tokio, Japonia",
+      year: 1964,
+      lat: 35.6586,
+      lng: 139.7454,
+      hint: "Okres powojennego cudu gospodarczego i pierwszych igrzysk olimpijskich w Azji.",
+      imageUrl: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1000&q=80"
+    },
+    {
+      id: "london-bridge",
+      title: "Tower Bridge, Londyn",
+      year: 1953,
+      lat: 51.5055,
+      lng: -0.0754,
+      hint: "Przeprawa nad Tamizą w roku koronacji królowej Elżbiety II.",
+      imageUrl: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=80"
+    },
+    {
+      id: "rome-colosseum",
+      title: "Koloseum, Rzym",
+      year: 1960,
+      lat: 41.8902,
+      lng: 12.4922,
+      hint: "Włoskie kino epoki La Dolce Vita i letnie igrzyska w Wiecznym Mieście.",
+      imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1000&q=80"
+    },
+    {
+      id: "sydney-opera",
+      title: "Opera w Sydney, Australia",
+      year: 1973,
+      lat: -33.8568,
+      lng: 151.2153,
+      hint: "Uroczyste otwarcie charakterystycznych żagli nad zatoką Port Jackson.",
+      imageUrl: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1000&q=80"
+    }
+  ];
+
+  // 2. Deterministyczny wybór 5 zdjęć na dany dzień UTC (symulacja /api/daily)
+  function getTodayUtcKey() {
+    return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  }
+
+  function getDailyPhotos(dateKey) {
+    let seed = 0;
+    for (let i = 0; i < dateKey.length; i++) {
+      seed = (seed * 31 + dateKey.charCodeAt(i)) >>> 0;
+    }
+    const copy = [...PHOTO_POOL];
+    for (let i = copy.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, 5);
+  }
+
+  // 3. Wzór Haversine (odległość w km między dwoma punktami na Ziemi)
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function calculateScore(distanceKm, yearDiff) {
+    const geoScore = Math.round(5000 * Math.exp(-distanceKm / 2000));
+    const timeScore = Math.max(0, Math.round(5000 * Math.exp(-yearDiff / 12)));
+    return { geoScore, timeScore, total: geoScore + timeScore };
+  }
+
+  // 4. Stan gry i zapis w localStorage
+  const todayKey = getTodayUtcKey();
+  const dailyPhotos = getDailyPhotos(todayKey);
+  const STORAGE_KEY = `timeguessr_state_${todayKey}`;
+
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+    roundIndex: 0,
+    totalScore: 0,
+    completed: false
+  };
+  let currentGuess = null;
+
+  // Elementy DOM
+  const elDailyDate = document.getElementById("daily-date");
+  const elRoundCounter = document.getElementById("round-counter");
+  const elTotalScore = document.getElementById("total-score");
+  const elPhotoImg = document.getElementById("photo-img");
+  const elPhotoHint = document.getElementById("photo-hint");
+  const elMapBox = document.getElementById("map-box");
+  const elPinGuess = document.getElementById("pin-guess");
+  const elPinActual = document.getElementById("pin-actual");
+  const elCoordsLabel = document.getElementById("coords-label");
+  const elYearSlider = document.getElementById("year-slider");
+  const elYearValue = document.getElementById("year-value");
+  const elSubmitBtn = document.getElementById("submit-btn");
+  const elNextBtn = document.getElementById("next-btn");
+  const elResultBox = document.getElementById("result-box");
+  const elGameBoard = document.getElementById("game-board");
+  const elSummaryBox = document.getElementById("summary-box");
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function renderRound() {
+    elDailyDate.textContent = todayKey;
+    elTotalScore.textContent = `${state.totalScore.toLocaleString("pl-PL")} pkt`;
+
+    if (state.completed) {
+      elGameBoard.classList.add("hidden");
+      elSummaryBox.classList.remove("hidden");
+      document.getElementById("summary-date").textContent = todayKey;
+      document.getElementById("final-score").textContent =
+        `${state.totalScore.toLocaleString("pl-PL")} / 50 000 pkt`;
+      return;
+    }
+
+    elGameBoard.classList.remove("hidden");
+    elSummaryBox.classList.add("hidden");
+
+    const photo = dailyPhotos[state.roundIndex];
+    elRoundCounter.textContent = `${state.roundIndex + 1} / 5`;
+    elPhotoImg.src = photo.imageUrl;
+    elPhotoHint.textContent = `Wskazówka: ${photo.hint}`;
+
+    currentGuess = null;
+    elPinGuess.classList.add("hidden");
+    elPinActual.classList.add("hidden");
+    elCoordsLabel.textContent = "Kliknij na mapie, aby wybrać lokalizację.";
+    elSubmitBtn.disabled = true;
+    elSubmitBtn.classList.remove("hidden");
+    elNextBtn.classList.add("hidden");
+    elResultBox.classList.add("hidden");
+  }
+
+  // Kliknięcie na mapę (przeliczenie X/Y na szerokość i długość geograficzną)
+  elMapBox.addEventListener("click", (e) => {
+    if (!elNextBtn.classList.contains("hidden")) return; // Runda już oceniona
+    const rect = elMapBox.getBoundingClientRect();
+    const xRatio = (e.clientX - rect.left) / rect.width;
+    const yRatio = (e.clientY - rect.top) / rect.height;
+
+    const lng = +(xRatio * 360 - 180).toFixed(2);
+    const lat = +(90 - yRatio * 180).toFixed(2);
+    currentGuess = { lat, lng };
+
+    elPinGuess.style.left = `${xRatio * 100}%`;
+    elPinGuess.style.top = `${yRatio * 100}%`;
+    elPinGuess.classList.remove("hidden");
+
+    elCoordsLabel.textContent = `Twój typ: ${lat}°, ${lng}°`;
+    elSubmitBtn.disabled = false;
+  });
+
+  elYearSlider.addEventListener("input", () => {
+    elYearValue.textContent = elYearSlider.value;
+  });
+
+  document.getElementById("year-minus").addEventListener("click", () => {
+    elYearSlider.value = Math.max(1900, Number(elYearSlider.value) - 1);
+    elYearValue.textContent = elYearSlider.value;
+  });
+
+  document.getElementById("year-plus").addEventListener("click", () => {
+    elYearSlider.value = Math.min(2025, Number(elYearSlider.value) + 1);
+    elYearValue.textContent = elYearSlider.value;
+  });
+
+  elSubmitBtn.addEventListener("click", () => {
+    if (!currentGuess) return;
+    const photo = dailyPhotos[state.roundIndex];
+    const guessedYear = Number(elYearSlider
