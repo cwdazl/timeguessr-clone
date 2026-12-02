@@ -213,28 +213,16 @@
   <section class="card">
     <h2>2. Wskaż miejsce na mapie i rok</h2>
     <div class="map-wrapper" id="map-box" title="Kliknij na mapie, aby postawić pinezkę">
-      <svg viewBox="0 0 360 180" preserveAspectRatio="none">
-        <rect width="360" height="180" fill="#0b192c" />
-        <g stroke="#1e293b" stroke-width="0.6">
-          <line x1="0" y1="45" x2="360" y2="45" />
-          <line x1="0" y1="90" x2="360" y2="90" stroke="#334155" />
-          <line x1="0" y1="135" x2="360" y2="135" />
-          <line x1="90" y1="0" x2="90" y2="180" />
-          <line x1="180" y1="0" x2="180" y2="180" stroke="#334155" />
-          <line x1="270" y1="0" x2="270" y2="180" />
-        </g>
-        <g fill="#1e3a5f" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="0.5">
-          <polygon points="35,20 115,20 125,55 95,80 75,78 55,50" />
-          <polygon points="100,92 132,102 125,152 108,162 98,125" />
-          <polygon points="168,24 218,22 222,52 172,54" />
-          <polygon points="168,62 215,62 225,112 200,142 182,115 165,85" />
-          <polygon points="222,22 315,25 325,75 275,92 232,75" />
-          <polygon points="282,115 322,115 325,145 285,145" />
-        </g>
-      </svg>
-      <div id="pin-guess" class="pin pin-guess hidden"></div>
-      <div id="pin-actual" class="pin pin-actual hidden"></div>
-    </div>
+  <img
+    id="map-img"
+    src="./world-map.png"
+    alt="Mapa świata"
+    draggable="false"
+    style="width:100%;height:100%;object-fit:fill;display:block;pointer-events:none;"
+  />
+  <div id="pin-guess" class="pin pin-guess hidden"></div>
+  <div id="pin-actual" class="pin pin-actual hidden"></div>
+</div>
 
     <div style="font-size:0.85rem;color:var(--muted);" id="coords-label">
       Kliknij na mapie, aby wybrać lokalizację.
